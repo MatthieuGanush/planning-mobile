@@ -49,6 +49,17 @@ def saisir(semaine: int, ligne: int, jour: int, texte: str) -> str:
     return etat(messages)
 
 
+def octets() -> bytes:
+    """Contenu du fichier tel qu'il serait enregistré (à envoyer dans le Drive)."""
+    return plan.doc.to_bytes()
+
+
+def enregistre() -> str:
+    """Le fichier vient d'être enregistré : plus rien à annuler ni à enregistrer."""
+    historique.clear()
+    return etat()
+
+
 def annuler() -> str | None:
     """Revient à l'état d'avant la dernière saisie."""
     global plan
@@ -145,5 +156,6 @@ def etat(messages=None) -> str:
         "direction": [norm(d) for d in cfg.direction],
         "raccourcis": cfg.raccourcis,
         "annulable": bool(historique),
+        "modifs": len(historique),
         "messages": messages or [],
     }, ensure_ascii=False)

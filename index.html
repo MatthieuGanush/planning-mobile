@@ -52,7 +52,19 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .gros:disabled { opacity: .5; }
 .second { display: block; width: 100%; padding: 14px; border-radius: 14px; background: var(--surface2); text-align: center; }
 .etat { font-size: 14px; color: var(--muted); }
-.maquette { font-size: 13px; padding: 10px 12px; border-radius: 10px; background: var(--surface2); color: var(--muted); }
+.liste-mois { display: flex; flex-direction: column; gap: 6px; }
+.liste-mois button { display: flex; justify-content: space-between; align-items: baseline; padding: 13px 14px; border-radius: 12px; background: var(--surface); text-align: left; }
+.liste-mois button small { color: var(--muted); font-size: 12px; }
+.liste-mois button.courant { outline: 2px solid var(--accent); font-weight: 600; }
+.liste-mois .annee { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 6px; }
+details.essai { font-size: 14px; color: var(--muted); }
+details.essai summary { padding: 8px 0; cursor: pointer; }
+details.essai .second { margin-top: 8px; }
+.a-enregistrer { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--line); font-size: 14px; }
+.a-enregistrer span { flex: 1; color: var(--muted); }
+.a-enregistrer button { padding: 10px 16px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; }
+.a-enregistrer button:disabled { opacity: .6; }
+.a-enregistrer.local span { color: var(--warn); }
 
 /* --- appli ---------------------------------------------------------------------------- */
 #appli { display: flex; flex-direction: column; height: 100%; }
@@ -187,10 +199,14 @@ table.grille-ens { border-collapse: separate; border-spacing: 0; width: 100%; fo
 <div id="accueil">
   <h1>Planning Goulard</h1>
   <p>Retouches de dernière minute et vue d'ensemble, sur téléphone.</p>
-  <div class="maquette">Maquette : rien n'est enregistré, le fichier choisi n'est jamais modifié.</div>
-  <button class="gros" id="b-ouvrir" disabled>Chargement du moteur…</button>
-  <button class="second" id="b-reglages">Réglages (config.toml) : <span id="etat-reglages">aucun</span></button>
+  <button class="gros" id="b-google" disabled>Chargement du moteur…</button>
+  <div class="liste-mois" id="mois"></div>
   <div class="etat" id="etat">Le premier lancement prend quelques secondes.</div>
+  <details class="essai">
+    <summary>Ouvrir un fichier du téléphone (sans enregistrement)</summary>
+    <button class="second" id="b-ouvrir" disabled>Choisir un planning (.ods)</button>
+    <button class="second" id="b-reglages">Réglages (config.toml) : <span id="etat-reglages">aucun</span></button>
+  </details>
   <input type="file" id="f-ods" accept=".ods,application/vnd.oasis.opendocument.spreadsheet" class="cache">
   <input type="file" id="f-toml" accept=".toml,text/plain,application/toml" class="cache">
 </div>
@@ -208,6 +224,7 @@ table.grille-ens { border-collapse: separate; border-spacing: 0; width: 100%; fo
   </header>
   <div class="bandeau" id="bandeau"></div>
   <main id="vue"></main>
+  <div class="a-enregistrer cache" id="a-enregistrer"><span id="a-texte"></span><button id="b-enregistrer">Enregistrer</button></div>
   <nav class="onglets">
     <button data-vue="jour" class="actif"><span>📅</span>Jour</button>
     <button data-vue="personnes"><span>👤</span>Personnes</button>
@@ -234,6 +251,7 @@ table.grille-ens { border-collapse: separate; border-spacing: 0; width: 100%; fo
 <div id="toast" class="cache"><span></span><button id="t-annuler" class="cache">Annuler</button></div>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
 <script>
 "use strict";
 const MOTEUR = ["planning_goulard/__init__.py", "planning_goulard/config.py", "planning_goulard/partage.py",
@@ -243,7 +261,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const norm = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 let pont = null, D = null;
-const S = { sem: 0, jour: 0, vue: "jour", filtre: "tout", recherche: "", zoom: 1, ensemble: false, edit: null };
+const S = { sem: 0, jour: 0, vue: "jour", filtre: "tout", recherche: "", zoom: 1, ensemble: false, edit: null, fichier: null };
 
 function lireLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function ecrireLocal(k, v) { try { localStorage.setItem(k, v); } catch {} }
@@ -264,11 +282,11 @@ async function demarrer() {
     py.runPython("import sys; sys.path.insert(0, '/home/pyodide/app')");
     pont = py.pyimport("pont");
     window._py = py;
-    const b = $("#b-ouvrir");
-    b.disabled = false; b.textContent = "Ouvrir un planning (.ods)";
-    $("#etat").textContent = "Choisis le fichier du mois, par exemple dans Google Drive.";
+    $("#b-ouvrir").disabled = false;
+    moteurPret = true;
     const q = new URLSearchParams(location.search);
-    if (q.get("essai")) await essai(q.get("essai"), q.get("config"));
+    if (q.get("essai")) { await essai(q.get("essai"), q.get("config")); return; }
+    accueil();
   } catch (e) {
     $("#etat").textContent = "Le moteur n'a pas pu démarrer : " + e.message;
     console.error(e);
@@ -281,22 +299,27 @@ async function essai(url, urlConfig) {
   ouvrirOctets(decodeURIComponent(url.split("/").pop()), new Uint8Array(await r.arrayBuffer()));
 }
 
-function ouvrirOctets(nom, octets) {
+// fichier : null (fichier du téléphone, pas d'enregistrement) ou {id, nom, version} du Drive
+function ouvrirOctets(nom, octets, fichier = null, config = null) {
   const chemin = "/tmp/plannings/" + nom.replace(/[\/\\]/g, "_");
   window._py.FS.mkdirTree("/tmp/plannings");
   window._py.FS.writeFile(chemin, octets);
+  const meme = S.fichier && fichier && S.fichier.id === fichier.id;
   try {
-    D = JSON.parse(pont.ouvrir(chemin, reglages || ""));
+    D = JSON.parse(pont.ouvrir(chemin, config ?? reglages ?? ""));
   } catch (e) {
     $("#etat").textContent = "Ce fichier n'a pas pu être lu : " + String(e.message).split("\n").filter(Boolean).pop();
     return;
   }
-  placerAujourdhui();
+  S.fichier = fichier;
+  if (!meme || S.sem >= D.semaines.length) placerAujourdhui();
   $("#accueil").classList.add("cache");
   $("#appli").classList.remove("cache");
   afficher();
   verifierPaysage();
 }
+
+function erreurPy(e) { return String(e.message).split("\n").filter(Boolean).pop(); }
 
 function placerAujourdhui() {
   S.sem = 0; S.jour = visibles(D.semaines[0])[0]?.d ?? 0;
@@ -387,6 +410,13 @@ function afficher() {
   document.querySelectorAll("nav.onglets button").forEach((b) => b.classList.toggle("actif", b.dataset.vue === S.vue));
   $("#jours").classList.toggle("cache", S.vue !== "jour");
   ({ jour: vueJour, personnes: vuePersonnes, controles: vueControles })[S.vue](w);
+  const barre = $("#a-enregistrer");
+  barre.classList.toggle("cache", !D.modifs);
+  barre.classList.toggle("local", !S.fichier);
+  $("#a-texte").textContent = S.fichier
+    ? `${D.modifs} modification${D.modifs > 1 ? "s" : ""} non enregistrée${D.modifs > 1 ? "s" : ""}`
+    : "Fichier du téléphone : modifications non enregistrables";
+  $("#b-enregistrer").classList.toggle("cache", !S.fichier);
   if (S.ensemble) afficherEnsemble();
 }
 
@@ -505,8 +535,8 @@ function fermerPanneau() {
 
 $("#panneau").addEventListener("click", (e) => {
   const b = e.target.closest("button");
+  if (b?.hasAttribute("data-fermer")) { fermerPanneau(); return; }
   if (!b || !S.edit) return;
-  if (b.hasAttribute("data-fermer")) { fermerPanneau(); return; }
   if (b.dataset.jour !== undefined) { ouvrirPanneau(S.edit.r, Number(b.dataset.jour)); return; }
   if (b.dataset.ligne !== undefined) { ouvrirPanneau(Number(b.dataset.ligne), S.edit.d); return; }
   if (b.dataset.val !== undefined) {
@@ -600,7 +630,7 @@ $("#b-ouvrir").addEventListener("click", () => $("#f-ods").click());
 $("#b-reglages").addEventListener("click", () => $("#f-toml").click());
 $("#f-ods").addEventListener("change", async (e) => {
   const f = e.target.files[0];
-  if (f) ouvrirOctets(f.name, new Uint8Array(await f.arrayBuffer()));
+  if (f) ouvrirOctets(f.name, new Uint8Array(await f.arrayBuffer()), null, reglages);
   e.target.value = "";
 });
 $("#f-toml").addEventListener("change", async (e) => {
@@ -612,7 +642,9 @@ $("#f-toml").addEventListener("change", async (e) => {
   e.target.value = "";
 });
 $("#b-fichier").addEventListener("click", () => {
+  if (D?.modifs && S.fichier && !window.confirm("Des modifications ne sont pas enregistrées. Les abandonner ?")) return;
   $("#appli").classList.add("cache"); $("#accueil").classList.remove("cache"); fermerPanneau();
+  accueil();
 });
 
 // --- vue d'ensemble -------------------------------------------------------------------------------------
@@ -688,6 +720,200 @@ $("#e-filtres").addEventListener("click", (e) => {
 $("#e-recherche").addEventListener("input", (e) => { S.recherche = e.target.value; afficherEnsemble(); });
 $("#e-moins").addEventListener("click", () => { S.zoom = Math.max(0.7, S.zoom - 0.1); afficherEnsemble(); });
 $("#e-plus").addEventListener("click", () => { S.zoom = Math.min(1.6, S.zoom + 0.1); afficherEnsemble(); });
+
+// --- Google Drive --------------------------------------------------------------------------------------
+const CLIENT_ID = "226538503933-m52jh9dg7ltjlckofbfork7a0qpjhv2d.apps.googleusercontent.com";
+const SCOPE = "https://www.googleapis.com/auth/drive";
+const API = "https://www.googleapis.com/drive/v3/";
+const MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+const ODS = "application/vnd.oasis.opendocument.spreadsheet";
+let moteurPret = false, jeton = null, client = null, plannings = [], configDrive = null;
+try { jeton = JSON.parse(lireLocal("planning-jeton")); } catch {}
+
+const jetonValide = () => jeton && jeton.exp > Date.now() + 60000;
+
+function connecter() {
+  if (jetonValide()) return Promise.resolve();
+  if (!window.google?.accounts?.oauth2) return Promise.reject(new Error("connexion Google indisponible (réseau ?)"));
+  client ??= google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: () => {} });
+  return new Promise((ok, ko) => {
+    client.callback = (r) => {
+      if (r.error) return ko(new Error(r.error));
+      jeton = { t: r.access_token, exp: Date.now() + r.expires_in * 1000 };
+      ecrireLocal("planning-jeton", JSON.stringify(jeton));
+      ok();
+    };
+    client.error_callback = (e) => ko(new Error(e.type === "popup_closed" ? "connexion annulée" : e.type));
+    client.requestAccessToken({ prompt: "", login_hint: lireLocal("planning-email") || undefined });
+  });
+}
+
+async function api(chemin, opts = {}, brut = false) {
+  if (!jetonValide()) throw new Error("reconnexion");
+  const r = await fetch(chemin.startsWith("http") ? chemin : API + chemin,
+    { ...opts, headers: { ...(opts.headers || {}), Authorization: "Bearer " + jeton.t } });
+  if (r.status === 401) { jeton = null; ecrireLocal("planning-jeton", ""); throw new Error("reconnexion"); }
+  if (!r.ok) throw new Error(`Drive : ${r.status} ${(await r.text()).slice(0, 120)}`);
+  return brut ? r : r.json();
+}
+
+const q = (s) => encodeURIComponent(s);
+
+async function chercherPlannings() {
+  const moi = await api("about?fields=user(displayName,emailAddress)");
+  ecrireLocal("planning-email", moi.user.emailAddress);
+  let dossiers = (await api(`files?pageSize=100&fields=files(id,name,ownedByMe)&q=${q("mimeType='application/vnd.google-apps.folder' and name contains 'plannings' and trashed=false")}`))
+    .files.filter((f) => /^plannings \d{4}$/i.test(f.name.trim()));
+  // les dossiers partagés par le compte de la librairie, pas d'éventuelles vieilles copies à soi
+  const partages = dossiers.filter((f) => !f.ownedByMe);
+  if (partages.length) dossiers = partages;
+  if (!dossiers.length) return { moi, fichiers: [] };
+  const dans = dossiers.map((d) => `'${d.id}' in parents`).join(" or ");
+  const fichiers = (await api(`files?pageSize=200&fields=files(id,name,version,modifiedTime,lastModifyingUser(displayName))&q=${q(`(${dans}) and trashed=false`)}`)).files;
+  configDrive = fichiers.filter((f) => f.name === "config.toml").sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime))[0] || null;
+  const out = [];
+  for (const f of fichiers) {
+    const m = f.name.match(/^planning\s+(\S+)\s+(\d{4})\.ods$/i);
+    const mois = m ? MOIS.indexOf(norm(m[1])) : -1;
+    if (mois >= 0) out.push({ ...f, annee: Number(m[2]), mois });
+  }
+  out.sort((a, b) => a.annee - b.annee || a.mois - b.mois);
+  return { moi, fichiers: out };
+}
+
+function heure(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function moisCourant() {
+  const t = new Date();
+  return plannings.find((f) => f.annee === t.getFullYear() && f.mois === t.getMonth()) || plannings.at(-1);
+}
+
+function afficherMois() {
+  const cur = moisCourant();
+  let h = "", annee = null;
+  for (const f of [...plannings].reverse()) {
+    if (f.annee !== annee) { annee = f.annee; h += `<div class="annee">${annee}</div>`; }
+    const nom = MOIS[f.mois].replace("fevrier", "février").replace("aout", "août").replace("decembre", "décembre");
+    h += `<button data-id="${f.id}" class="${f === cur ? "courant" : ""}">${nom[0].toUpperCase() + nom.slice(1)}<small>modifié ${heure(f.modifiedTime)}${f.lastModifyingUser ? " par " + esc(f.lastModifyingUser.displayName) : ""}</small></button>`;
+  }
+  $("#mois").innerHTML = h;
+}
+
+function accueil() {
+  const b = $("#b-google");
+  b.disabled = !moteurPret;
+  if (!moteurPret) return;
+  if (jetonValide() && plannings.length) {
+    b.textContent = "Actualiser la liste";
+    $("#etat").textContent = "Touche un mois pour l'ouvrir.";
+  } else {
+    b.textContent = jetonValide() || lireLocal("planning-email") ? "Ouvrir le planning" : "Se connecter avec Google";
+    $("#etat").textContent = "Les plannings du Drive de la librairie.";
+  }
+}
+
+async function ouvrirDrive(f) {
+  $("#etat").textContent = `Ouverture de ${f.name}…`;
+  const [r, rc] = await Promise.all([
+    api(`files/${f.id}?alt=media`, {}, true),
+    configDrive ? api(`files/${configDrive.id}?alt=media`, {}, true) : null,
+  ]);
+  const octets = new Uint8Array(await r.arrayBuffer());
+  const config = rc ? await rc.text() : null;
+  ouvrirOctets(f.name, octets, { id: f.id, nom: f.name, version: f.version }, config);
+}
+
+async function demarrerDrive(ouvrir = true) {
+  const b = $("#b-google");
+  b.disabled = true;
+  try {
+    await connecter();
+    $("#etat").textContent = "Recherche des plannings…";
+    const r = await chercherPlannings();
+    plannings = r.fichiers;
+    if (!plannings.length) {
+      $("#etat").textContent = `Aucun planning partagé avec ${r.moi.user.emailAddress}. Le dossier « plannings ${new Date().getFullYear()} » du Drive de la librairie doit être partagé avec ce compte.`;
+      return;
+    }
+    afficherMois();
+    if (ouvrir) await ouvrirDrive(moisCourant());
+  } catch (e) {
+    $("#etat").textContent = e.message === "reconnexion" ? "Connexion expirée : touche le bouton pour te reconnecter." : "Problème : " + e.message;
+    console.error(e);
+  } finally {
+    accueil();
+  }
+}
+
+$("#b-google").addEventListener("click", () => demarrerDrive(!plannings.length));
+$("#mois").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-id]");
+  if (!b) return;
+  try { await connecter(); await ouvrirDrive(plannings.find((f) => f.id === b.dataset.id)); }
+  catch (err) { $("#etat").textContent = "Problème : " + err.message; }
+});
+
+async function enregistrer() {
+  const b = $("#b-enregistrer");
+  if (!S.fichier || !D.modifs) return;
+  b.disabled = true; b.textContent = "Envoi…";
+  try {
+    await connecter();
+    const meta = await api(`files/${S.fichier.id}?fields=version,modifiedTime,lastModifyingUser(displayName)`);
+    if (meta.version !== S.fichier.version) {
+      conflit(meta);
+      return;
+    }
+    const p = pont.octets();
+    const octets = p.toJs();
+    p.destroy();
+    const r = await api(`https://www.googleapis.com/upload/drive/v3/files/${S.fichier.id}?uploadType=media&fields=version,modifiedTime`,
+      { method: "PATCH", headers: { "Content-Type": ODS }, body: octets });
+    S.fichier.version = r.version;
+    const f = plannings.find((x) => x.id === S.fichier.id);
+    if (f) { f.version = r.version; f.modifiedTime = r.modifiedTime; f.lastModifyingUser = null; }
+    appliquer(pont.enregistre());
+    toast("Enregistré dans le Drive. Pour les salariés : publier depuis un PC (P).");
+  } catch (e) {
+    toast(e.message === "reconnexion" ? "Connexion expirée : touche Enregistrer à nouveau." : "Non enregistré : " + e.message);
+  } finally {
+    b.disabled = false; b.textContent = "Enregistrer";
+  }
+}
+$("#b-enregistrer").addEventListener("click", enregistrer);
+
+function conflit(meta) {
+  S.edit = null;
+  const qui = meta.lastModifyingUser?.displayName || "Quelqu'un";
+  $("#panneau").innerHTML = `<div class="poignee"></div><h2>Planning modifié entre-temps</h2>
+    <p class="sous">${esc(qui)} l'a enregistré le ${esc(heure(meta.modifiedTime))}, après que tu l'as ouvert.
+    Tes ${D.modifs} modification${D.modifs > 1 ? "s" : ""} ne sont pas enregistrées, pour ne rien écraser.</p>
+    <div class="grille" style="grid-template-columns:1fr"><button data-recharger>Recharger le planning (mes modifications sont perdues)</button>
+    <button data-fermer>Garder mes modifications à l'écran</button></div>`;
+  $("#panneau").classList.remove("cache"); $("#voile").classList.remove("cache");
+}
+$("#panneau").addEventListener("click", async (e) => {
+  if (!e.target.closest("[data-recharger]")) return;
+  fermerPanneau();
+  try { await connecter(); await ouvrirDrive(plannings.find((f) => f.id === S.fichier.id) || { id: S.fichier.id, name: S.fichier.nom }); toast("Planning rechargé"); }
+  catch (err) { toast("Problème : " + err.message); }
+});
+
+// retour dans l'appli : si rien n'est en cours, on reprend la dernière version du Drive
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !S.fichier || D?.modifs || !jetonValide()) return;
+  try {
+    const meta = await api(`files/${S.fichier.id}?fields=version`);
+    if (meta.version !== S.fichier.version) {
+      await ouvrirDrive(plannings.find((f) => f.id === S.fichier.id) || { id: S.fichier.id, name: S.fichier.nom });
+      toast("Planning mis à jour depuis le Drive");
+    }
+  } catch {}
+});
+window.addEventListener("beforeunload", (e) => { if (S.fichier && D?.modifs) e.preventDefault(); });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 demarrer();
