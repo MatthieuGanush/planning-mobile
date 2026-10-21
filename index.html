@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2328">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Planning Goulard</title>
+<style>
+:root {
+  --bg: #f6f5f2; --surface: #ffffff; --surface2: #eceae5; --text: #1d1f22; --muted: #6b6f76;
+  --line: #dcd9d2; --accent: #2f6fdb; --danger: #c62f2f; --warn: #b36b00;
+  --repos-bg: #d7f0d9; --repos-fg: #1d5e25; --conges-bg: #f9d6d4; --conges-fg: #8e1f1a;
+  --reunion-bg: #eadcf7; --reunion-fg: #5b2d8a; --vent-bg: #d8e6fb; --vent-fg: #1f4f9a;
+  --com-fg: #a62a8e; --autre-fg: #9a5a00;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171a; --surface: #1f2226; --surface2: #2a2e33; --text: #e8e6e3; --muted: #9aa0a8;
+    --line: #353a40; --accent: #79a6ff; --danger: #ff7b72; --warn: #e3a64a;
+    --repos-bg: #1e4425; --repos-fg: #b9ebc0; --conges-bg: #5a2320; --conges-fg: #ffd0cc;
+    --reunion-bg: #43295f; --reunion-fg: #e6d2ff; --vent-bg: #1f3a63; --vent-fg: #cfe0ff;
+    --com-fg: #f08ad8; --autre-fg: #f0b45a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15171a; --surface: #1f2226; --surface2: #2a2e33; --text: #e8e6e3; --muted: #9aa0a8;
+  --line: #353a40; --accent: #79a6ff; --danger: #ff7b72; --warn: #e3a64a;
+  --repos-bg: #1e4425; --repos-fg: #b9ebc0; --conges-bg: #5a2320; --conges-fg: #ffd0cc;
+  --reunion-bg: #43295f; --reunion-fg: #e6d2ff; --vent-bg: #1f3a63; --vent-fg: #cfe0ff;
+  --com-fg: #f08ad8; --autre-fg: #f0b45a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.cache { display: none !important; }
+
+/* --- accueil -------------------------------------------------------------------------- */
+#accueil { min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 24px 16px; max-width: 480px; margin: 0 auto; }
+#accueil h1 { margin: 0; font-size: 26px; }
+#accueil p { margin: 0; color: var(--muted); }
+.gros { display: block; width: 100%; padding: 16px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 600; text-align: center; }
+.gros:disabled { opacity: .5; }
+.second { display: block; width: 100%; padding: 14px; border-radius: 14px; background: var(--surface2); text-align: center; }
+.etat { font-size: 14px; color: var(--muted); }
+.maquette { font-size: 13px; padding: 10px 12px; border-radius: 10px; background: var(--surface2); color: var(--muted); }
+
+/* --- appli ---------------------------------------------------------------------------- */
+#appli { display: flex; flex-direction: column; height: 100%; }
+header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 6px 8px 0; padding-top: max(6px, env(safe-area-inset-top)); }
+.barre { display: flex; align-items: center; gap: 4px; }
+.barre .titre { flex: 1; text-align: center; font-weight: 600; line-height: 1.2; }
+.barre .titre small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.icone { min-width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; }
+.icone:active { background: var(--surface2); }
+.icone:disabled { opacity: .3; }
+.jours { display: flex; gap: 4px; padding: 6px 0 8px; overflow-x: auto; }
+.jour { flex: 1; min-width: 46px; padding: 6px 2px; border-radius: 10px; text-align: center; font-size: 13px; color: var(--muted); position: relative; }
+.jour b { display: block; font-size: 17px; color: var(--text); }
+.jour.actif { background: var(--accent); color: #fff; }
+.jour.actif b { color: #fff; }
+.jour.ferie::after { content: ""; position: absolute; top: 5px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+.jour.auj:not(.actif) b { color: var(--accent); }
+.bandeau { font-size: 13px; padding: 6px 12px; background: var(--surface2); color: var(--muted); }
+.bandeau.rouge { color: var(--conges-fg); background: var(--conges-bg); }
+
+main { flex: 1; overflow-y: auto; padding-bottom: 12px; touch-action: pan-y; }
+nav.onglets { display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav.onglets button { flex: 1; padding: 10px 4px 12px; font-size: 13px; color: var(--muted); }
+nav.onglets button span { display: block; font-size: 20px; }
+nav.onglets button.actif { color: var(--accent); font-weight: 600; }
+.pastille { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; margin-left: 2px; vertical-align: 1px; }
+
+section.groupe { margin-top: 10px; }
+.rayon { margin: 0 8px; padding: 5px 10px; border-radius: 8px 8px 0 0; background: var(--ray); color: #222; font-weight: 600; font-size: 14px; }
+.ligne { display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); margin: 0 8px; padding: 10px 10px; min-height: 52px; background: var(--surface); border-left: 5px solid var(--ray); border-bottom: 1px solid var(--line); text-align: left; }
+.ligne:last-child { border-radius: 0 0 8px 8px; border-bottom: 0; }
+.ligne:active { background: var(--surface2); }
+.ligne .nom { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligne.secondaire .nom { color: var(--muted); font-weight: 400; }
+.ligne .tot { min-width: 54px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tot.alarme { color: var(--danger); font-weight: 700; }
+.tot.pile { color: var(--text); }
+
+.case { display: inline-block; padding: 3px 9px; border-radius: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.case.vide { color: var(--muted); }
+.case.repos { background: var(--repos-bg); color: var(--repos-fg); }
+.case.conges, .case.ferie { background: var(--conges-bg); color: var(--conges-fg); }
+.case.reunion { background: var(--reunion-bg); color: var(--reunion-fg); }
+.case.vent { background: var(--vent-bg); color: var(--vent-fg); }
+.case.com { color: var(--com-fg); font-weight: 600; }
+.case.autre { color: var(--autre-fg); }
+.case.renvoi { color: var(--muted); }
+.case.renvoi::before { content: "→ "; }
+.case.renvoi i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--dest); margin-left: 5px; border: 1px solid var(--line); }
+
+.liste { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.carte { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px; border-radius: 12px; background: var(--surface); text-align: left; }
+.carte .nom { flex: 1; font-weight: 500; }
+.carte small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.mini { display: flex; gap: 3px; margin-top: 4px; }
+.mini span { min-width: 24px; padding: 1px 3px; border-radius: 5px; font-size: 11px; text-align: center; background: var(--surface2); color: var(--muted); }
+.mini span.repos { background: var(--repos-bg); color: var(--repos-fg); }
+.mini span.conges { background: var(--conges-bg); color: var(--conges-fg); }
+.mini span.h { color: var(--text); }
+.niveau { font-size: 18px; width: 26px; text-align: center; }
+.niveau.alarme { color: var(--danger); } .niveau.attention { color: var(--warn); }
+.niveau.evenement { color: var(--reunion-fg); } .niveau.info { color: var(--muted); }
+.vide-liste { padding: 30px 16px; text-align: center; color: var(--muted); }
+.notes { margin: 14px 8px 0; padding: 10px 12px; border-radius: 10px; background: var(--surface); font-size: 14px; white-space: pre-wrap; color: var(--muted); }
+
+/* --- panneau de saisie ---------------------------------------------------------------- */
+#voile { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; }
+#panneau { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 88%; overflow-y: auto; background: var(--surface); border-radius: 18px 18px 0 0; padding: 8px 14px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(0,0,0,.2); }
+.poignee { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 2px auto 8px; }
+#panneau h2 { margin: 0; font-size: 19px; }
+#panneau .sous { color: var(--muted); font-size: 14px; }
+.lignes-perso { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.lignes-perso button { padding: 6px 10px; border-radius: 16px; background: var(--surface2); font-size: 13px; border-left: 4px solid var(--ray); }
+.lignes-perso button.actif { outline: 2px solid var(--accent); }
+.semaine-perso { display: flex; gap: 4px; margin: 10px 0 4px; }
+.semaine-perso button { flex: 1; min-width: 0; padding: 4px 2px; border-radius: 8px; background: var(--surface2); font-size: 11px; text-align: center; color: var(--muted); overflow: hidden; }
+.semaine-perso button b { display: block; color: var(--text); font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.semaine-perso button.actif { outline: 2px solid var(--accent); }
+.total-perso { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+.actuel { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-size: 15px; }
+.actuel .case { font-size: 18px; }
+.grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.grille button { min-height: 48px; border-radius: 12px; background: var(--surface2); font-size: 15px; padding: 4px; }
+.grille button.h { font-variant-numeric: tabular-nums; font-weight: 600; }
+.grille button.repos { background: var(--repos-bg); color: var(--repos-fg); }
+.grille button.conges, .grille button.ferie { background: var(--conges-bg); color: var(--conges-fg); }
+.grille button.reunion { background: var(--reunion-bg); color: var(--reunion-fg); }
+.grille button.vent { background: var(--vent-bg); color: var(--vent-fg); }
+.grille button.com { color: var(--com-fg); font-weight: 600; }
+.grille button.renvoi { border-left: 5px solid var(--ray); }
+.etiquette { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 12px; }
+.saisie { display: flex; gap: 8px; margin-top: 6px; }
+.saisie input { flex: 1; min-width: 0; padding: 12px; font-size: 17px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+.saisie button { padding: 0 18px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; }
+.aide { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+#toast { position: fixed; left: 12px; right: 12px; top: calc(8px + env(safe-area-inset-top)); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #2b2f35; color: #fff; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+#toast span { flex: 1; }
+#toast button { color: #9cc0ff; font-weight: 600; padding: 4px 6px; }
+
+/* --- vue d'ensemble (paysage) --------------------------------------------------------- */
+#ensemble { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; }
+.ens-barre { display: flex; align-items: center; gap: 6px; padding: 4px 8px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); background: var(--surface); border-bottom: 1px solid var(--line); }
+.ens-barre .icone { min-width: 38px; height: 38px; font-size: 18px; }
+.ens-titre { font-weight: 600; font-size: 14px; white-space: nowrap; }
+.filtres { flex: 1; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+.filtres button { white-space: nowrap; padding: 5px 10px; border-radius: 14px; background: var(--surface2); font-size: 13px; border-bottom: 3px solid var(--ray, transparent); }
+.filtres button.actif { background: var(--accent); color: #fff; }
+.ens-barre input { width: 120px; padding: 6px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 14px; }
+.ens-table { flex: 1; overflow: auto; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+table.grille-ens { border-collapse: separate; border-spacing: 0; width: 100%; font-size: calc(13px * var(--zoom, 1)); }
+.grille-ens th, .grille-ens td { padding: 3px 5px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: center; }
+.grille-ens thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); font-weight: 600; }
+.grille-ens thead th.ferie { color: var(--conges-fg); background: var(--conges-bg); }
+.grille-ens thead th.auj { color: var(--accent); }
+.grille-ens th.nom, .grille-ens td.nom { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; border-left: 5px solid var(--ray, transparent); font-weight: 500; }
+.grille-ens thead th.nom { z-index: 3; }
+.grille-ens td.nom.dir { font-weight: 400; color: var(--muted); }
+.grille-ens tr.sep td { background: var(--ray); color: #222; font-weight: 600; text-align: left; padding: 2px 8px; position: sticky; left: 0; }
+.grille-ens td.t { color: var(--muted); font-variant-numeric: tabular-nums; }
+.grille-ens td.t.alarme { color: var(--danger); font-weight: 700; }
+.grille-ens td .case { padding: 1px 5px; border-radius: 5px; }
+.grille-ens td.col-auj { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rayon, :root:not([data-theme="light"]) .grille-ens tr.sep td { background: color-mix(in srgb, var(--ray) 22%, var(--surface)); color: var(--ray); }
+}
+:root[data-theme="dark"] .rayon, :root[data-theme="dark"] .grille-ens tr.sep td { background: color-mix(in srgb, var(--ray) 22%, var(--surface)); color: var(--ray); }
+</style>
+</head>
+<body>
+
+<div id="accueil">
+  <h1>Planning Goulard</h1>
+  <p>Retouches de dernière minute et vue d'ensemble, sur téléphone.</p>
+  <div class="maquette">Maquette : rien n'est enregistré, le fichier choisi n'est jamais modifié.</div>
+  <button class="gros" id="b-ouvrir" disabled>Chargement du moteur…</button>
+  <button class="second" id="b-reglages">Réglages (config.toml) : <span id="etat-reglages">aucun</span></button>
+  <div class="etat" id="etat">Le premier lancement prend quelques secondes.</div>
+  <input type="file" id="f-ods" accept=".ods,application/vnd.oasis.opendocument.spreadsheet" class="cache">
+  <input type="file" id="f-toml" accept=".toml,text/plain,application/toml" class="cache">
+</div>
+
+<div id="appli" class="cache">
+  <header>
+    <div class="barre">
+      <button class="icone" id="b-fichier" aria-label="Ouvrir un autre planning">☰</button>
+      <button class="icone" id="b-sem-prec" aria-label="Semaine précédente">‹</button>
+      <div class="titre" id="titre"></div>
+      <button class="icone" id="b-sem-suiv" aria-label="Semaine suivante">›</button>
+      <button class="icone" id="b-ensemble" aria-label="Vue d'ensemble">▦</button>
+    </div>
+    <div class="jours" id="jours"></div>
+  </header>
+  <div class="bandeau" id="bandeau"></div>
+  <main id="vue"></main>
+  <nav class="onglets">
+    <button data-vue="jour" class="actif"><span>📅</span>Jour</button>
+    <button data-vue="personnes"><span>👤</span>Personnes</button>
+    <button data-vue="controles"><span>⚠</span>Contrôles <b class="pastille cache" id="nb-alarmes"></b></button>
+  </nav>
+</div>
+
+<div id="ensemble" class="cache">
+  <div class="ens-barre">
+    <button class="icone" id="e-fermer" aria-label="Fermer">✕</button>
+    <button class="icone" id="e-prec" aria-label="Semaine précédente">‹</button>
+    <span class="ens-titre" id="e-titre"></span>
+    <button class="icone" id="e-suiv" aria-label="Semaine suivante">›</button>
+    <div class="filtres" id="e-filtres"></div>
+    <input type="search" id="e-recherche" placeholder="Prénoms…" autocomplete="off">
+    <button class="icone" id="e-moins" aria-label="Texte plus petit">A−</button>
+    <button class="icone" id="e-plus" aria-label="Texte plus grand">A+</button>
+  </div>
+  <div class="ens-table" id="e-table"></div>
+</div>
+
+<div id="voile" class="cache"></div>
+<div id="panneau" class="cache"></div>
+<div id="toast" class="cache"><span></span><button id="t-annuler" class="cache">Annuler</button></div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script>
+"use strict";
+const MOTEUR = ["planning_goulard/__init__.py", "planning_goulard/config.py", "planning_goulard/partage.py",
+                "planning_goulard/model.py", "planning_goulard/ods.py", "planning_goulard/ops.py", "pont.py"];
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const norm = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+let pont = null, D = null;
+const S = { sem: 0, jour: 0, vue: "jour", filtre: "tout", recherche: "", zoom: 1, ensemble: false, edit: null };
+
+function lireLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function ecrireLocal(k, v) { try { localStorage.setItem(k, v); } catch {} }
+let reglages = lireLocal("planning-config");
+
+// --- moteur --------------------------------------------------------------------------------
+async function demarrer() {
+  try {
+    const py = await loadPyodide();
+    await py.loadPackage("lxml");
+    py.FS.mkdirTree("/home/pyodide/app/planning_goulard");
+    const base = new URL(".", location.href);
+    await Promise.all(MOTEUR.map(async (f) => {
+      const r = await fetch(new URL(f, base), { cache: "no-cache" });
+      if (!r.ok) throw new Error(`${f} : ${r.status}`);
+      py.FS.writeFile(`/home/pyodide/app/${f}`, await r.text());
+    }));
+    py.runPython("import sys; sys.path.insert(0, '/home/pyodide/app')");
+    pont = py.pyimport("pont");
+    window._py = py;
+    const b = $("#b-ouvrir");
+    b.disabled = false; b.textContent = "Ouvrir un planning (.ods)";
+    $("#etat").textContent = "Choisis le fichier du mois, par exemple dans Google Drive.";
+    const q = new URLSearchParams(location.search);
+    if (q.get("essai")) await essai(q.get("essai"), q.get("config"));
+  } catch (e) {
+    $("#etat").textContent = "Le moteur n'a pas pu démarrer : " + e.message;
+    console.error(e);
+  }
+}
+
+async function essai(url, urlConfig) {
+  if (urlConfig) reglages = await (await fetch(urlConfig)).text();
+  const r = await fetch(url);
+  ouvrirOctets(decodeURIComponent(url.split("/").pop()), new Uint8Array(await r.arrayBuffer()));
+}
+
+function ouvrirOctets(nom, octets) {
+  const chemin = "/tmp/plannings/" + nom.replace(/[\/\\]/g, "_");
+  window._py.FS.mkdirTree("/tmp/plannings");
+  window._py.FS.writeFile(chemin, octets);
+  try {
+    D = JSON.parse(pont.ouvrir(chemin, reglages || ""));
+  } catch (e) {
+    $("#etat").textContent = "Ce fichier n'a pas pu être lu : " + String(e.message).split("\n").filter(Boolean).pop();
+    return;
+  }
+  placerAujourdhui();
+  $("#accueil").classList.add("cache");
+  $("#appli").classList.remove("cache");
+  afficher();
+  verifierPaysage();
+}
+
+function placerAujourdhui() {
+  S.sem = 0; S.jour = visibles(D.semaines[0])[0]?.d ?? 0;
+  D.semaines.forEach((w, i) => w.jours.forEach((j) => {
+    if (j.iso === D.aujourdhui) { S.sem = i; S.jour = j.visible ? j.d : visibles(w).at(-1).d; }
+  }));
+}
+
+function appliquer(json, quoi) {
+  if (json == null) return;
+  D = JSON.parse(json);
+  afficher();
+  if (S.edit) ouvrirPanneau(S.edit.r, S.edit.d);
+  const msgs = [quoi, ...D.messages].filter(Boolean);
+  if (msgs.length) toast(msgs.join(" · "), D.annulable);
+}
+
+function saisir(r, d, texte, quoi) {
+  try {
+    appliquer(pont.saisir(S.sem, r, d, texte), quoi);
+  } catch (e) {
+    toast("Saisie refusée : " + String(e.message).split("\n").filter(Boolean).pop());
+  }
+}
+
+// --- outils d'affichage -----------------------------------------------------------------------
+const semaine = () => D.semaines[S.sem];
+const visibles = (w) => w.jours.filter((j) => j.visible);
+const couleur = (rayon) => D.rayons[rayon] || "#cfcfcf";
+const compact = (t) => t.replace(/(\d)h(?=\s*[-–]|$)/g, "$1").replace(/(\d)h00/g, "$1");
+
+function genre(c) {
+  if (c.var) return c.var;
+  if (c.com) return "com";
+  if (c.k === "heures") return "h";
+  if (c.k === "conges") return c.ferie ? "ferie" : "conges";
+  return c.k;
+}
+
+function caseHtml(c, court) {
+  if (!c || c.k === "vide") return court ? "" : '<span class="case vide">—</span>';
+  const g = genre(c);
+  const t = court && c.k === "heures" ? compact(c.t) : c.t;
+  if (c.k === "renvoi") return `<span class="case renvoi" style="--dest:${couleur(c.ray)}">${esc(t)}<i></i></span>`;
+  return `<span class="case ${g}">${esc(t)}</span>`;
+}
+
+function personne(w, ligne) {
+  return ligne.cles.length === 1 ? w.personnes[ligne.cles[0]] : null;
+}
+
+function totalHtml(p, classe = "tot") {
+  if (!p) return `<span class="${classe}"></span>`;
+  const plus = Object.keys(p.inconnu).length ? "+?" : "";
+  const c = p.alarme ? " alarme" : p.pile ? " pile" : "";
+  return `<span class="${classe}${c}">${esc(p.totalTxt)}${plus}</span>`;
+}
+
+function groupes(w, garder) {
+  const out = [];
+  for (const l of w.lignes) {
+    if (!garder(l)) continue;
+    const g = out.at(-1);
+    if (g && g.rayon === l.rayon) g.lignes.push(l); else out.push({ rayon: l.rayon, lignes: [l] });
+  }
+  return out;
+}
+
+function dateDuJour(w, d) { return w.jours.find((j) => j.d === d); }
+
+// --- vue principale ----------------------------------------------------------------------------
+function afficher() {
+  const w = semaine();
+  $("#titre").innerHTML = `${esc(D.titre)}<small>S${w.n} · ${esc(w.label)}</small>`;
+  $("#b-sem-prec").disabled = S.sem === 0;
+  $("#b-sem-suiv").disabled = S.sem === D.semaines.length - 1;
+  $("#jours").innerHTML = visibles(w).map((j) =>
+    `<button class="jour${j.d === S.jour ? " actif" : ""}${j.ferie ? " ferie" : ""}${j.iso === D.aujourdhui ? " auj" : ""}" data-d="${j.d}">${j.court}<b>${esc(j.date.split("/")[0])}</b></button>`).join("");
+  const j = dateDuJour(w, S.jour);
+  const ban = [];
+  if (j?.ferie) ban.push(`${j.long} ${j.date} : ${j.ferie}`);
+  if (w.conges.length) ban.push("Congés : " + w.conges.join(", "));
+  $("#bandeau").textContent = ban.join(" · ");
+  $("#bandeau").classList.toggle("cache", !ban.length);
+  $("#bandeau").classList.toggle("rouge", !!j?.ferie);
+  const nb = w.controles.filter((c) => c.niveau === "alarme").length;
+  $("#nb-alarmes").textContent = nb; $("#nb-alarmes").classList.toggle("cache", !nb);
+  document.querySelectorAll("nav.onglets button").forEach((b) => b.classList.toggle("actif", b.dataset.vue === S.vue));
+  $("#jours").classList.toggle("cache", S.vue !== "jour");
+  ({ jour: vueJour, personnes: vuePersonnes, controles: vueControles })[S.vue](w);
+  if (S.ensemble) afficherEnsemble();
+}
+
+function vueJour(w) {
+  const d = String(S.jour);
+  let html = "";
+  for (const g of groupes(w, (l) => !l.renvois)) {
+    html += `<section class="groupe" style="--ray:${couleur(g.rayon)}"><div class="rayon">${esc(g.rayon || "")}</div>`;
+    for (const l of g.lignes) {
+      const c = l.cases[d];
+      const sec = c && c.k === "renvoi";
+      html += `<button class="ligne${sec ? " secondaire" : ""}" data-r="${l.r}"><span class="nom">${esc(l.nom)}</span>${caseHtml(c)}${l.direction ? '<span class="tot"></span>' : totalHtml(personne(w, l))}</button>`;
+    }
+    html += "</section>";
+  }
+  if (w.notes.trim()) html += `<div class="notes">${esc(w.notes.trim())}</div>`;
+  $("#vue").innerHTML = html;
+}
+
+function lignePrincipale(w, key) {
+  const ls = w.lignes.filter((l) => l.cles.includes(key));
+  const score = (l) => Object.values(l.cases).filter((c) => c.k === "heures").length - (l.renvois ? 10 : 0);
+  return ls.sort((a, b) => score(b) - score(a))[0];
+}
+
+function miniSemaine(w, key) {
+  const ls = w.lignes.filter((l) => l.cles.includes(key));
+  const p = w.personnes[key];
+  return visibles(w).map((j) => {
+    const m = p.jours[j.d] || 0;
+    if (m) return `<span class="h">${Math.round(m / 6) / 10}</span>`;
+    const cs = ls.map((l) => l.cases[j.d]).filter((c) => c && c.k !== "vide" && c.k !== "renvoi");
+    const c = cs[0];
+    if (!c) return "<span>·</span>";
+    const g = genre(c);
+    const lettre = { repos: "R", conges: "C", ferie: "F", reunion: "◆", vent: "◆", com: "COM" }[g] || "?";
+    return `<span class="${g === "ferie" ? "conges" : g}">${lettre}</span>`;
+  }).join("");
+}
+
+function vuePersonnes(w) {
+  const ps = Object.entries(w.personnes).sort((a, b) => (b[1].alarme - a[1].alarme) || a[1].nom.localeCompare(b[1].nom, "fr"));
+  $("#vue").innerHTML = `<div class="liste">` + ps.map(([k, p]) => {
+    const l = lignePrincipale(w, k);
+    return `<button class="carte" data-r="${l ? l.r : ""}" style="--ray:${couleur(l?.rayon)}"><span class="nom">${esc(p.nom)}<small>${esc(l?.rayon || "")}</small><span class="mini">${miniSemaine(w, k)}</span></span>${p.direction ? "" : totalHtml(p)}</button>`;
+  }).join("") + `</div>`;
+}
+
+function vueControles(w) {
+  const sym = { alarme: "●", attention: "▲", evenement: "◆", info: "·" };
+  if (!w.controles.length) { $("#vue").innerHTML = `<div class="vide-liste">Rien à signaler cette semaine.</div>`; return; }
+  $("#vue").innerHTML = `<div class="liste">` + w.controles.map((c) => {
+    const l = Object.entries(w.personnes).find(([, p]) => p.nom === c.personne);
+    const ligne = l ? lignePrincipale(w, l[0]) : null;
+    return `<button class="carte" data-r="${ligne ? ligne.r : ""}" data-d="${c.jour ?? ""}"><span class="niveau ${c.niveau}">${sym[c.niveau]}</span><span class="nom">${esc(c.personne)}<small>${esc(c.message)}</small></span></button>`;
+  }).join("") + `</div>`;
+}
+
+// --- panneau de saisie ---------------------------------------------------------------------------
+function ouvrirPanneau(r, d) {
+  const w = semaine();
+  const l = w.lignes.find((x) => x.r === r);
+  if (!l) { fermerPanneau(); return; }
+  S.edit = { r, d };
+  const j = dateDuJour(w, d);
+  const c = l.cases[String(d)] || { t: "", k: "vide" };
+  const key = l.cles.length === 1 ? l.cles[0] : null;
+  const p = key ? w.personnes[key] : null;
+  const autres = key ? w.lignes.filter((x) => x.cles.includes(key)) : [l];
+  let h = `<div class="poignee"></div><h2>${esc(l.nom)}</h2><div class="sous">${esc(j.long)} ${esc(j.date)}${j.ferie ? " · " + esc(j.ferie) : ""}</div>`;
+  if (autres.length > 1) {
+    h += `<div class="lignes-perso">` + autres.map((x) => `<button data-ligne="${x.r}" class="${x.r === r ? "actif" : ""}" style="--ray:${couleur(x.rayon)}">${esc(x.rayon)}</button>`).join("") + `</div>`;
+  } else {
+    h += `<div class="sous">${esc(l.rayon || "")}</div>`;
+  }
+  h += `<div class="semaine-perso">` + visibles(w).map((x) => {
+    const cc = l.cases[String(x.d)];
+    const t = cc && cc.k !== "vide" ? (cc.k === "heures" ? compact(cc.t) : cc.t) : "·";
+    return `<button data-jour="${x.d}" class="${x.d === d ? "actif" : ""}">${x.court}<b>${esc(t)}</b></button>`;
+  }).join("") + `</div>`;
+  if (p && !l.direction) {
+    h += `<div class="total-perso">Semaine : <b>${esc(p.totalTxt)}${Object.keys(p.inconnu).length ? " +?" : ""}</b>${p.alarme ? ` <span style="color:var(--danger)">au-delà de 35h</span>` : ""}${p.horsAlarme ? " (hors alarme)" : ""}</div>`;
+  }
+  h += `<div class="actuel">Actuellement : ${caseHtml(c)}</div>`;
+
+  const vus = new Set();
+  const horaires = [...(p?.habituels || []), ...Object.values(D.raccourcis).filter((v) => /^\d/.test(v))]
+    .filter((t) => { const k = compact(t); return vus.has(k) ? false : vus.add(k); }).slice(0, 6);
+  h += `<div class="etiquette">Horaires</div><div class="grille">` +
+    horaires.map((t) => `<button class="h" data-val="${esc(t)}">${esc(compact(t))}</button>`).join("") + `</div>`;
+  const statuts = [["REPOS", "repos", "Repos"], ["CONGES", "conges", "Congés"], ["FERIE", "ferie", "Férié"],
+                   ["Réunion", "reunion", "Réunion"], ["Vent ext", "vent", "Vent ext"], ["COM", "com", "COM"]];
+  h += `<div class="etiquette">Absences et journées spéciales</div><div class="grille">` +
+    statuts.map(([v, g, t]) => `<button class="${g}" data-val="${esc(v)}">${t}</button>`).join("") + `</div>`;
+  if (autres.length > 1) {
+    h += `<div class="etiquette">Travaille dans un autre rayon ce jour-là</div><div class="grille">` +
+      autres.filter((x) => x.r !== r && x.rayon).map((x) => {
+        const ab = D.abreviations[x.rayon] || x.rayon;
+        return `<button class="renvoi" style="--ray:${couleur(x.rayon)}" data-val="${esc(ab)}">→ ${esc(ab)}</button>`;
+      }).join("") + `</div>`;
+  }
+  h += `<div class="etiquette">Autre</div><form class="saisie" id="form-saisie"><input id="i-saisie" enterkeyhint="done" autocomplete="off" placeholder="ex. 14 19, R 14-17"><button>OK</button></form>`;
+  h += `<div class="aide">Les raccourcis de l'appli PC marchent aussi (j, o, f, r, c…).</div>`;
+  h += `<div class="grille" style="grid-template-columns:1fr 1fr;margin-top:14px"><button data-val="">Vider la case</button><button data-fermer>Fermer</button></div>`;
+  const pan = $("#panneau");
+  const haut = pan.classList.contains("cache") ? 0 : pan.scrollTop;
+  pan.innerHTML = h;
+  pan.scrollTop = haut;
+  pan.classList.remove("cache"); $("#voile").classList.remove("cache");
+}
+
+function fermerPanneau() {
+  S.edit = null;
+  $("#panneau").classList.add("cache"); $("#voile").classList.add("cache");
+}
+
+$("#panneau").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || !S.edit) return;
+  if (b.hasAttribute("data-fermer")) { fermerPanneau(); return; }
+  if (b.dataset.jour !== undefined) { ouvrirPanneau(S.edit.r, Number(b.dataset.jour)); return; }
+  if (b.dataset.ligne !== undefined) { ouvrirPanneau(Number(b.dataset.ligne), S.edit.d); return; }
+  if (b.dataset.val !== undefined) {
+    const { r, d } = S.edit;
+    const l = semaine().lignes.find((x) => x.r === r);
+    const j = dateDuJour(semaine(), d);
+    saisir(r, d, b.dataset.val, `${l.nom} · ${j.court} ${j.date} → ${b.dataset.val || "vide"}`);
+  }
+});
+$("#panneau").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("#i-saisie").value.trim();
+  if (!v || !S.edit) return;
+  const { r, d } = S.edit;
+  const l = semaine().lignes.find((x) => x.r === r);
+  const j = dateDuJour(semaine(), d);
+  $("#i-saisie").blur();
+  saisir(r, d, v, `${l.nom} · ${j.court} ${j.date}`);
+});
+$("#voile").addEventListener("click", fermerPanneau);
+
+let toastTimer = null;
+function toast(msg, annulable = false) {
+  const t = $("#toast");
+  t.querySelector("span").textContent = msg;
+  $("#t-annuler").classList.toggle("cache", !annulable);
+  t.classList.remove("cache");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add("cache"), annulable ? 8000 : 4000);
+}
+$("#t-annuler").addEventListener("click", () => {
+  $("#toast").classList.add("cache");
+  appliquer(pont.annuler(), "Annulé");
+});
+
+// --- navigation -----------------------------------------------------------------------------------
+function changerSemaine(delta, ou = null) {
+  const n = S.sem + delta;
+  if (n < 0 || n >= D.semaines.length) return false;
+  S.sem = n;
+  const v = visibles(semaine());
+  if (ou === "fin") S.jour = v.at(-1).d;
+  else if (ou === "debut" || !v.some((j) => j.d === S.jour)) S.jour = v[0].d;
+  fermerPanneau();
+  afficher();
+  return true;
+}
+
+function changerJour(delta) {
+  const v = visibles(semaine());
+  const i = v.findIndex((j) => j.d === S.jour) + delta;
+  if (i < 0) return changerSemaine(-1, "fin");
+  if (i >= v.length) return changerSemaine(1, "debut");
+  S.jour = v[i].d;
+  afficher();
+}
+
+$("#jours").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-d]");
+  if (b) { S.jour = Number(b.dataset.d); afficher(); }
+});
+$("#b-sem-prec").addEventListener("click", () => changerSemaine(-1));
+$("#b-sem-suiv").addEventListener("click", () => changerSemaine(1));
+document.querySelector("nav.onglets").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-vue]");
+  if (b) { S.vue = b.dataset.vue; afficher(); $("#vue").scrollTop = 0; }
+});
+$("#vue").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-r]");
+  if (!b || b.dataset.r === "") return;
+  if (b.dataset.d) S.jour = Number(b.dataset.d);
+  ouvrirPanneau(Number(b.dataset.r), S.jour);
+});
+
+let toucher = null;
+$("#vue").addEventListener("touchstart", (e) => { toucher = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+$("#vue").addEventListener("touchend", (e) => {
+  if (!toucher || S.vue !== "jour") return;
+  const dx = e.changedTouches[0].clientX - toucher[0], dy = e.changedTouches[0].clientY - toucher[1];
+  toucher = null;
+  if (Math.abs(dx) > 70 && Math.abs(dy) < 50) changerJour(dx < 0 ? 1 : -1);
+});
+
+// --- accueil ----------------------------------------------------------------------------------------
+function etatReglages() {
+  const m = reglages && reglages.match(/^direction\s*=/m);
+  $("#etat-reglages").textContent = reglages ? (m ? "chargés ✓" : "chargés (sans direction)") : "aucun";
+}
+etatReglages();
+$("#b-ouvrir").addEventListener("click", () => $("#f-ods").click());
+$("#b-reglages").addEventListener("click", () => $("#f-toml").click());
+$("#f-ods").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (f) ouvrirOctets(f.name, new Uint8Array(await f.arrayBuffer()));
+  e.target.value = "";
+});
+$("#f-toml").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  reglages = await f.text();
+  ecrireLocal("planning-config", reglages);
+  etatReglages();
+  e.target.value = "";
+});
+$("#b-fichier").addEventListener("click", () => {
+  $("#appli").classList.add("cache"); $("#accueil").classList.remove("cache"); fermerPanneau();
+});
+
+// --- vue d'ensemble -------------------------------------------------------------------------------------
+function afficherEnsemble() {
+  const w = semaine();
+  $("#e-titre").textContent = `S${w.n} · ${w.label}`;
+  $("#e-prec").disabled = S.sem === 0;
+  $("#e-suiv").disabled = S.sem === D.semaines.length - 1;
+  const rayons = [...new Set(w.lignes.map((l) => l.rayon).filter(Boolean))];
+  $("#e-filtres").innerHTML = `<button data-f="tout" class="${S.filtre === "tout" ? "actif" : ""}">Tout</button>` +
+    rayons.map((r) => `<button data-f="${esc(r)}" style="--ray:${couleur(r)}" class="${S.filtre === r ? "actif" : ""}">${esc(D.abreviations[r] || r)}</button>`).join("");
+  const termes = S.recherche.split(/[,;\s]+/).map(norm).filter(Boolean);
+  const garder = (l) => termes.length
+    ? termes.some((t) => norm(l.nom).split(/[\s/&+-]+/).some((m) => m.startsWith(t)))
+    : !l.renvois && (S.filtre === "tout" || l.rayon === S.filtre);
+  const jours = visibles(w);
+  let h = `<table class="grille-ens" style="--zoom:${S.zoom}"><thead><tr><th class="nom"></th>` +
+    jours.map((j) => `<th class="${j.ferie ? "ferie" : ""}${j.iso === D.aujourdhui ? " auj" : ""}" title="${esc(j.ferie || "")}">${j.court} ${esc(j.date)}</th>`).join("") +
+    `<th>h</th></tr></thead><tbody>`;
+  const gs = groupes(w, garder);
+  for (const g of gs) {
+    h += `<tr class="sep" style="--ray:${couleur(g.rayon)}"><td colspan="${jours.length + 2}">${esc(g.rayon || "")}</td></tr>`;
+    for (const l of g.lignes) {
+      const p = personne(w, l);
+      const alarme = p && p.alarme ? " alarme" : "";
+      h += `<tr style="--ray:${couleur(l.rayon)}"><td class="nom${l.direction ? " dir" : ""}">${esc(l.nom)}</td>` +
+        jours.map((j) => `<td class="${j.iso === D.aujourdhui ? "col-auj" : ""}">${caseHtml(l.cases[String(j.d)], true)}</td>`).join("") +
+        `<td class="t${alarme}">${p && !l.direction ? esc(p.totalTxt) + (Object.keys(p.inconnu).length ? "+?" : "") : ""}</td></tr>`;
+    }
+  }
+  if (!gs.length) h += `<tr><td colspan="${jours.length + 2}" class="vide-liste">Personne ne correspond.</td></tr>`;
+  $("#e-table").innerHTML = h + "</tbody></table>";
+}
+
+function ouvrirEnsemble(manuel) {
+  S.ensemble = true;
+  fermerPanneau();
+  $("#ensemble").classList.remove("cache");
+  afficherEnsemble();
+  if (manuel && document.documentElement.requestFullscreen && matchMedia("(pointer: coarse)").matches) {
+    document.documentElement.requestFullscreen().then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
+  }
+}
+
+function fermerEnsemble() {
+  S.ensemble = false;
+  $("#ensemble").classList.add("cache");
+  if (document.fullscreenElement) {
+    try { screen.orientation?.unlock?.(); } catch {}
+    document.exitFullscreen().catch(() => {});
+  }
+  afficher();
+}
+
+const paysage = matchMedia("(orientation: landscape) and (max-height: 540px)");
+function verifierPaysage() {
+  if (!D || $("#appli").classList.contains("cache")) return;
+  if (paysage.matches && !S.ensemble) ouvrirEnsemble(false);
+  else if (!paysage.matches && S.ensemble && !document.fullscreenElement) fermerEnsemble();
+}
+paysage.addEventListener("change", verifierPaysage);
+
+$("#b-ensemble").addEventListener("click", () => ouvrirEnsemble(true));
+$("#e-fermer").addEventListener("click", fermerEnsemble);
+$("#e-prec").addEventListener("click", () => changerSemaine(-1));
+$("#e-suiv").addEventListener("click", () => changerSemaine(1));
+$("#e-filtres").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-f]");
+  if (!b) return;
+  S.filtre = b.dataset.f; S.recherche = ""; $("#e-recherche").value = "";
+  afficherEnsemble();
+});
+$("#e-recherche").addEventListener("input", (e) => { S.recherche = e.target.value; afficherEnsemble(); });
+$("#e-moins").addEventListener("click", () => { S.zoom = Math.max(0.7, S.zoom - 0.1); afficherEnsemble(); });
+$("#e-plus").addEventListener("click", () => { S.zoom = Math.min(1.6, S.zoom + 0.1); afficherEnsemble(); });
+
+demarrer();
+</script>
+</body>
+</html>
