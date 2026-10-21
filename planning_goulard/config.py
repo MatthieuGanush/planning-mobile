@@ -17,7 +17,118 @@ else:
     STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "goulard-planning"
 
 DEFAULT_CONFIG = """\
-# Réglages par défaut : fournis par config.toml sur mobile.
+# Planning Goulard — réglages
+# Le fichier est relu à chaque démarrage de l'application.
+
+# Dossier racine : tous les « Planning *.ods » en dessous sont proposés.
+# Un nouveau mois est créé dans « plannings <année> » sous ce dossier.
+dossier = "~/Documents/Goulard"
+
+# Dossier de publication (facultatif, direction). Quand tu valides un planning
+# avec « P », le fichier du mois y est recopié : c'est ce dossier que lisent les
+# postes salariés (« planning-cli »). Laissé commenté : « Plannings » dans le
+# dossier partagé du magasin (réglage partage ci-dessous).
+#   Windows : dossier_publication = 'Z:\\Plannings'
+#   Linux   : dossier_publication = "/mnt/serveur/plannings"
+# dossier_publication = ""
+
+# Dossier partagé du magasin (poste OMARCHY, réseau local) : plannings publiés
+# (sous-dossier Plannings, lu par les postes salariés) et mises à jour des applis
+# (sous-dossier Logiciels). Laissé commenté : le partage partagecal du poste
+# OMARCHY. Plusieurs chemins possibles, essayés dans l'ordre ; [] = aucun partage.
+#   Windows : partage = ['\\\\OMARCHY\\partagecal']
+#   Linux   : partage = ["smb://omarchy.local/partagecal"]
+# partage = []
+
+# Alarme hebdomadaire (heures). Au-delà : rouge. Pile dessus : signalé.
+alarme_heures = 35
+# Au-delà de cette durée sur une journée, un avertissement est levé.
+max_heures_jour = 10
+
+# Windows : taille du texte dans Windows Terminal (pris en compte au lancement suivant).
+# Laissé commenté : 10 pour Planning Goulard, taille habituelle du terminal pour planning-cli.
+# taille_police = 10
+
+# Pause déjeuner déduite des journées plus longues que le seuil.
+pause_minutes = 60
+pause_si_journee_superieure_a = 6   # heures
+
+# Direction : peut aller partout, pas de limite d'heures, pas d'alarme.
+direction = []
+
+# Personnes qui peuvent dépasser 35h sans que ce soit une anomalie
+# (heures affichées normalement, pas d'alarme).
+hors_alarme = []
+
+# Surnoms utilisés dans les feuilles → nom complet
+[alias]
+
+
+# Abréviation écrite quand une personne présente sur plusieurs rayons
+# (Prénom, Prénom, Prénom…) travaille dans un autre rayon ce jour-là.
+# Sans entrée ici, l'abréviation est apprise des fichiers existants.
+[abreviations]
+"Beaux Arts" = "BA"
+"Sciences Humaines" = "SH"
+"Littérature" = "Litté"
+"Bandes dessinées" = "BD"
+"Caisse Jeunesse" = "Jeunesse"
+"Jeunesse" = "Jeunesse"
+"Caisse Mirabeau" = "Mirabeau"
+"Parascolaire" = "Parasco"
+
+# Journées de communication : sans horaire, elles comptent pour ce qui
+# manque à la personne pour atteindre ses 35h dans la semaine.
+complement_35h = ["COM", "COMM", "Communication"]
+
+# Réunions éditeurs, ventes extérieures : durée connue après coup.
+# Sans horaire : « +? » sur le total, mais ce n'est pas une anomalie.
+duree_variable = ["Réunion", "Vent ext", "Vente"]
+
+# Raccourcis de saisie (fenêtre ouverte par Entrée sur une case) : la lettre
+# tapée seule est remplacée par le texte. Majuscules et minuscules diffèrent.
+# Suivie d'un horaire (« R 14-17 »), elle donne « Réunion 14h-17h ».
+[raccourcis]
+j = "10-19"     # journée complète
+o = "10-18"     # ouverture
+f = "11-19"     # fermeture
+c = "CONGES"
+r = "REPOS"
+R = "Réunion"
+v = "Vent ext"
+C = "COM"
+F = "FERIE"     # jour férié non travaillé
+a = "ARRET"     # arrêt : rien d'écrit, la ligne passe au remplaçant (discret)
+
+# Couleur d'un rayon dans l'appli. Sans entrée ici, chaque rayon prend une
+# couleur du thème proche de celle du tableur, jamais la même qu'un autre.
+# Noms : rouge, orange, jaune, vert, cyan, bleu, magenta, rose, ocre, anis,
+# "vert d'eau", violet, gris — ou un code « #rrggbb ».
+[couleurs]
+# "Parascolaire" = "cyan"
+# "Jeunesse" = "rose"
+
+# Journées COM fixes, reportées dans la 1re semaine de chaque nouveau mois
+# (touche n) : personne = jour de la semaine. Écrit « COM » + ses horaires habituels
+# de ce jour-là ; un horaire ajouté (« jeudi 11-19 ») ne sert que si elle n'en a pas.
+[com]
+
+
+# Paquets cadeaux (fêtes) : un rayon par stand, ajouté en bas du tableau dans
+# les semaines de la période — à la création du mois (touche n) ou avec K.
+# Chaque stand reçoit des lignes « à pourvoir » : Entrée sur le nom pour y
+# mettre la personne embauchée, a pour une ligne de plus.
+[paquets]
+stands = []
+lignes = 2
+du = "1/12"
+au = "31/12"
+
+# Heures comptées pour une journée notée sans horaire (sinon : « ? », non compté).
+[forfaits]
+# COM = 7
+# "Réunion" = 3
+# "Vent ext" = 8
 """
 
 
