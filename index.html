@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f2328">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planning">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
 <title>Planning Goulard</title>
 <style>
 :root {
@@ -684,6 +689,7 @@ $("#e-recherche").addEventListener("input", (e) => { S.recherche = e.target.valu
 $("#e-moins").addEventListener("click", () => { S.zoom = Math.max(0.7, S.zoom - 0.1); afficherEnsemble(); });
 $("#e-plus").addEventListener("click", () => { S.zoom = Math.min(1.6, S.zoom + 0.1); afficherEnsemble(); });
 
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 demarrer();
 </script>
 </body>
